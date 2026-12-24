@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rope Rush</title>
+  <link rel="icon" type="image/jpeg" href="thumbnail.jpg" />
+  <meta property="og:title" content="Rope Rush" />
+  <meta property="og:image" content="https://dan.bulo.us/rope-rush/thumbnail.jpg" />
+  <link rel="stylesheet" href="style.css?v=25" />
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Minimal floating HUD: banana counter, monkey coin counter, endless counters, and pause symbol -->
+  <div id="hud">
+    <div class="hud-left">
+      <div id="bananaHud" class="hud-banana-pill" aria-label="Bananas">
+        <img src="assets/clean/fruit/banana.png" alt="Banana" />
+        <span id="bananaCount">0</span>
+      </div>
+      <div id="coinHud" class="hud-coin-pill" aria-label="Monkey Coins">
+        <img src="assets/clean/ui/coin.png" alt="Coin" />
+        <span id="coinCount">0</span>
+      </div>
+      <div id="endlessHud" class="endless-hud hidden">
+        <div class="endless-stat-pill"><span class="endless-stat-lbl">Depth</span><span id="endlessDistVal">0m</span></div>
+        <div class="endless-stat-pill"><span class="endless-stat-lbl">Speed</span><span id="endlessSpeedVal">0</span></div>
+      </div>
+      <div id="zeroGBadge" class="hud-chip zero-g hidden">Zero-G</div>
+    </div>
+    <div class="hud-right">
+      <button id="btnFinishEndless" class="hud-finish-endless hidden" type="button">Finish run</button>
+      <button id="btnPause" class="hud-pause-icon" type="button" title="Pause (Esc)" aria-label="Pause">
+        <span class="pause-bars"><i></i><i></i></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Bottom-left Style & Combo Meters (Endless Cave) -->
+  <div id="styleComboHud" class="style-combo-hud hidden">
+    <div class="meter-card">
+      <div class="meter-row">
+        <span class="meter-label">Style</span>
+        <span id="styleRankVal" class="meter-rank">C</span>
+        <span id="endlessStyleVal" class="meter-num">0</span>
+      </div>
+      <div class="meter-track"><div id="styleMeterFill" class="meter-fill style-fill"></div></div>
+    </div>
+    <div class="meter-card">
+      <div class="meter-row">
+        <span class="meter-label">Combo</span>
+        <span id="comboMultVal" class="meter-combo">x1</span>
+      </div>
+      <div class="meter-track"><div id="comboMeterFill" class="meter-fill combo-fill"></div></div>
+    </div>
+  </div>
+
+  <!-- Quick subtle bottom-center hint -->
+  <div id="hint" class="hint-toast">A/D or Arrows to walk · Space/W/Up to jump · Hold mouse anywhere to latch &amp; wrap</div>
+
+  <!-- Achievement Unlock Toast -->
+  <div id="achToast" class="ach-toast hidden">
+    <img src="assets/clean/ui/star.png" class="ach-toast-img" alt="Star" />
+    <span id="achToastText">Achievement unlocked!</span>
+  </div>
+
+  <!-- Floating buttons shown on Monument screen -->
+  <button id="btnMonNext" class="mon-next-btn hidden" type="button" title="Next course" aria-label="Next course">&gt;</button>
+  <button id="btnMonExplore" class="mon-explore-btn hidden" type="button">Explore</button>
+  <button id="btnMonCollect" class="mon-collect-btn hidden" type="button">Collect +0</button>
+
+  <!-- Title / Start Overlay (JUST Continue and New game!) -->
+  <div id="titleOverlay" class="overlay">
+    <div class="panel art-panel">
+      <div class="panel-banner">
+        <img src="assets/ui/banner.jpg" alt="Rope Rush Cave" />
+        <h1 class="banner-title">Rope Rush</h1>
+      </div>
+      <div class="panel-body">
+        <p class="game-sub">Swing through sunlit cave tunnels, smash banana crates to get stronger, blast down rock layers, and build rotating 3D voxel monuments.</p>
+        <div class="menu-stack">
+          <button id="btnContinue" class="primary-btn full" type="button">Continue</button>
+          <button id="btnNewGame" class="secondary-btn full" type="button">New game</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3-Slot Save Menu Overlay -->
+  <div id="saveOverlay" class="overlay hidden">
+    <div class="panel art-panel wide">
+      <div class="panel-body">
+        <div class="panel-header">
+          <h2 id="saveTitle" class="panel-title">Save slots</h2>
+          <button id="btnCloseSaves" class="secondary-btn small" type="button">Close</button>
+        </div>
+        <div id="saveSlotGrid" class="save-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause Menu Overlay -->
+  <div id="pauseOverlay" class="overlay hidden">
+    <div class="panel art-panel compact">
+      <div class="panel-banner short">
+        <img src="assets/ui/banner.jpg" alt="Paused" />
+        <h2 class="banner-title small">Paused</h2>
+      </div>
+      <div class="panel-body">
+        <div class="menu-stack">
+          <button id="btnResume" class="primary-btn full" type="button">Resume</button>
+          <div class="menu-row">
+            <button id="btnPauseCourses" class="secondary-btn flex" type="button">Courses</button>
+            <button id="btnPauseMonument" class="secondary-btn flex" type="button">Monuments</button>
+          </div>
+          <div class="menu-row">
+            <button id="btnPauseShop" class="secondary-btn flex" type="button">Shop</button>
+            <button id="btnPauseAch" class="secondary-btn flex" type="button">Achievements</button>
+          </div>
+          <div class="menu-row">
+            <button id="btnPauseEndless" class="secondary-btn flex" type="button">Endless cave</button>
+            <button id="btnPauseSaves" class="secondary-btn flex" type="button">Saves</button>
+          </div>
+          <div class="menu-row">
+            <button id="btnRestart" class="secondary-btn flex" type="button" title="Restart (R)">Restart</button>
+            <button id="btnMute" class="secondary-btn flex" type="button" title="Toggle Sound">Sound On</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Monkey Shop Overlay (Upgrades, Skins & Accessories) -->
+  <div id="shopOverlay" class="overlay hidden">
+    <div class="panel art-panel wide">
+      <div class="panel-body">
+        <div class="panel-header">
+          <h2 class="panel-title">Monkey shop</h2>
+          <div class="shop-header-right">
+            <span id="shopCoinsLabel" class="shop-coins-badge">0 coins</span>
+            <button id="btnCloseShop" class="secondary-btn small" type="button">Close</button>
+          </div>
+        </div>
+        <div class="shop-section-label">Upgrades</div>
+        <div id="shopUpgradeGrid" class="shop-upgrade-grid"></div>
+        <div class="shop-section-label">Skins</div>
+        <div id="shopSkinGrid" class="shop-grid"></div>
+        <div class="shop-section-label">Accessories</div>
+        <div id="shopAccGrid" class="shop-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Achievements Overlay -->
+  <div id="achOverlay" class="overlay hidden">
+    <div class="panel art-panel wide">
+      <div class="panel-body">
+        <div class="panel-header">
+          <h2 id="achHeaderTitle" class="panel-title">Achievements</h2>
+          <button id="btnCloseAch" class="secondary-btn small" type="button">Close</button>
+        </div>
+        <div id="achGrid" class="ach-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Course Select Overlay -->
+  <div id="courseOverlay" class="overlay hidden">
+    <div class="panel art-panel wide">
+      <div class="panel-body">
+        <div class="panel-header">
+          <h2 class="panel-title">Courses</h2>
+          <button id="btnCloseCourses" class="secondary-btn small" type="button">Close</button>
+        </div>
+        <button id="btnStartEndless" class="endless-banner-btn" type="button">
+          <span class="endless-title">Endless cave</span>
+          <span id="endlessBestMeta" class="endless-meta">Infinite procedural caves · Best depth: 0</span>
+        </button>
+        <div id="courseGrid" class="course-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Finish Overlay -->
+  <div id="finishOverlay" class="overlay hidden">
+    <div class="panel art-panel">
+      <div class="panel-banner short">
+        <img src="assets/ui/banner.jpg" alt="Course Cleared" />
+        <h2 id="finishTitle" class="banner-title small">Course cleared</h2>
+      </div>
+      <div class="panel-body">
+        <div class="finish-stats">
+          <div class="stat-box">
+            <div class="stat-label">Time</div>
+            <div id="finishTime" class="stat-value">00.00</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Best</div>
+            <div id="finishBest" class="stat-value">00.00</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Layers smashed</div>
+            <div id="finishWraps" class="stat-value">0</div>
+          </div>
+        </div>
+        <div id="finishMedal" class="medal-note hidden"></div>
+        <div id="newRecord" class="record-note hidden">New personal best</div>
+        <div class="panel-actions">
+          <button id="btnNextCourse" class="primary-btn" type="button">Next course</button>
+          <button id="btnFinishMonument" class="secondary-btn" type="button">Build monument</button>
+          <button id="btnRetryCourse" class="secondary-btn" type="button">Run again</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="audio.js?v=25"></script>
+  <script src="voxels.js?v=25"></script>
+  <script src="game.js?v=25"></script>
+</body>
+</html>
